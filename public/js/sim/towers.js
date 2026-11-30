@@ -105,7 +105,7 @@ export function estimateDps(kind, s, crowd = true) {
     let d = s.damage * jumps * (crowd ? s.forks : 1);
     if (s.smiteEvery) d += (s.damage * (s.smiteMul - 1) + (crowd ? s.damage * s.smiteMul * 0.5 * 5 : 0)) / s.smiteEvery;
     d *= s.rate * (1 + (s.chargedPct || 0));
-    if (s.orbEvery && crowd) d += (s.damage * s.orbMul * s.orbHits * 2.5 * (s.orbLife / s.orbEvery)) * 0.4;
+    if (s.orbMax && crowd) d += s.damage * s.orbMul * s.orbHits * 2.5 * s.orbMax * 0.3;   // (about a third of its orbs out, on average)
     if (s.field) d += s.damage * s.fieldMul * 4 * (crowd ? Math.min(s.fieldHits, 12) : 1);
     return d;
   }
@@ -378,7 +378,6 @@ const forkTargets = [];
 function chain(game, t, dt) {
   const s = t.stats;
   track(t, dt);
-  if (s.orbEvery && (t.t5T -= dt) <= 0) spawnOrb(game, t, s);
   if (s.field && (t.t5T -= dt) <= 0) stormField(game, t, s);
   if (t.cd > 0) return;
   game.pickTargets(t, s.forks, targets);
@@ -396,16 +395,21 @@ function chain(game, t, dt) {
   }
 }
 
-// Ball Lightning: an orb rolls up the path from near the coil, arcing into what it passes.
+// Ball Lightning: every kill of the coil's strikes (not of its orbs) releases an orb where the enemy fell, which
+// rolls back up the road arcing into what it passes. At most orbMax of its orbs are out at once, and
+// a kill within orbGap of one of them along the same road adds none (so they spread along the road).
 const ORB_SPEED = 55, ORB_TICK = 0.4;
-function spawnOrb(game, t, s) {
-  if (!t.target) { t.t5T = 0.3; return; }
-  t.t5T = s.orbEvery;
-  nearRoad(game, t);
-  const path = t.nearPath;
-  const o = { x: 0, y: 0, d: t.pathNear + 60, life: s.orbLife, tick: ORB_TICK * 0.5, src: t, path };
+export function orbFromKill(game, e, t) {
+  const s = t.stats;
+  if (t.sold || (t.orbN || 0) >= s.orbMax) return;
+  let path = e.path, d = e.dist;
+  if (e.def.flying) { const n = game.map.nearestRoute(e.x, e.y); path = n.path; d = n.dist; }
+  if (!path || d <= 0) return;
+  for (const o of game.orbs) if (o.src === t && o.path === path && Math.abs(o.d - d) < s.orbGap) return;
+  const o = { x: 0, y: 0, d, life: s.orbLife, tick: ORB_TICK * 0.5, src: t, path };
   path.posAt(o.d, o, 0);
   game.orbs.push(o);
+  t.orbN = (t.orbN || 0) + 1;
 }
 // The stretch of road nearest a ward (the nearest of a map's roads), found once.
 function nearRoad(game, t) {
@@ -433,12 +437,18 @@ export function updateOrbs(game, dt) {
     for (const e of hitList) {
       if (!e.alive) continue;
       const x = e.x, y = e.y;
+      game.orbHit = true;   // (what an orb kills, or its overkill carries into, releases no orb)
       game.damage(e, s.damage * s.orbMul, s.type, o.src, QUIET);
+      game.orbHit = false;
       game.emit('arc', { pts: [o.x, o.y - 10, x, y], smite: false, orb: true });
     }
   }
   let w = 0;
-  for (let i = 0; i < list.length; i++) if (list[i].life > 0 && list[i].d > 0 && !list[i].src.sold) list[w++] = list[i];
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
+    if (o.life > 0 && o.d > 0 && !o.src.sold) list[w++] = o;
+    else o.src.orbN--;
+  }
   list.length = w;
 }
 // Eye of the Storm: everything in range is shocked and Charged, four times a second.

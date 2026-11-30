@@ -8,6 +8,7 @@
 //   speed    px/s;  r: radius;  gold: paid when this layer/shell breaks (1 per 10 HP of base health)
 //   shed     [{ type, count }] spawned when it breaks
 //   phases   bosses only: [{ at (hp fraction), type, count }] burst out as health crosses `at`
+//   oneHost  a hit can cross at most one phase threshold (the Hollow King: a one-shot can't release every host at once)
 //   mult     damage multipliers by damage type (missing = 1)
 //   tough    health scales in endless mode (layers never do: basic Gloom always die in one hit)
 //   heavy    immune to stun, freeze, knockback and execute; slows are `slowRes` less effective
@@ -121,7 +122,7 @@ export const ENEMIES = {
     tags: ['Boss', 'Plated', 'Shielded'], desc: 'Plated (Kinetic half damage) behind a huge shield that recharges fast if it stops being hit. Storm Coils break the shield, Mortars crack the plate.',
   },
   hollowking: {
-    name: 'The Hollow King', hp: 28000, speed: 24, gold: 7000, r: 34, tough: true, heavy: true, boss: true, slowRes: 1,
+    name: 'The Hollow King', hp: 28000, speed: 24, gold: 7000, r: 34, tough: true, heavy: true, boss: true, slowRes: 1, oneHost: true,
     mult: { frost: 0 },
     phases: [
       { at: 0.8, type: 'gloomwing', count: 24 }, { at: 0.8, type: 'herald', count: 4 },
@@ -130,7 +131,7 @@ export const ENEMIES = {
       { at: 0.2, type: 'gloomwing', count: 40 }, { at: 0.2, type: 'herald', count: 6 },
     ],
     shed: [{ type: 'wisp', count: 18 }, { type: 'gloomwing', count: 18 }],
-    tags: ['Boss', 'Frost-immune'], desc: 'The last boss. Frost can\'t hurt or slow it. At every fifth of its health it calls a new host (flyers, hulks, shields, Wisps), and when it falls it bursts into a swarm of Wisps and Gloomwings. Kill it early.',
+    tags: ['Boss', 'Frost-immune'], desc: 'The last boss. Frost can\'t hurt or slow it. At every fifth of its health it calls a new host (flyers, hulks, shields, Wisps), never more than one per hit, and when it falls it bursts into a swarm of Wisps and Gloomwings. Kill it early.',
   },
 
   // ---- Hard's last stretch (waves 41-60) ---------------------------------------------------------

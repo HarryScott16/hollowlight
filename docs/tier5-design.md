@@ -86,7 +86,7 @@ which the panel shows on hover or Shift.
 | Path | Tier 5 | Identity | Signature mechanic | Second form |
 |---|---|---|---|---|
 | Overcharge | **Stormlord** (22,000) | Every strike is a thunderbolt. | Every strike calls a thunderbolt (x5, blast within 110). Hulks and bosses take x3, and a thunderbolt **staggers a hulk** for 0.4 s. x1.4 damage, x1.2 rate. | A crown of storm cloud, with lightning forking down to two rods. |
-| Forking | **Ball Lightning** (21,000) | Orbs roll back up the road. | Every 1.2 s an orb **rolls up the path** for 7 s, arcing into 6 enemies within 80 every 0.4 s. x2 damage, x1.2 rate. | Three crackling spheres circling it. |
+| Forking | **Ball Lightning** (23,500) | Its kills release orbs that roll back up the road. | Everything its lightning kills releases an orb where it fell (up to 8 out at once, none within 40 of another on the same road; orbs' own kills release none), which **rolls back up the road** for 7 s, arcing into 6 enemies within 80 every 0.4 s. x2 damage, x1.2 rate. (2026-11-30: was an orb every 1.2 s, which needed a live target and almost never spawned.) | Three crackling spheres circling it. |
 | Static | **Eye of the Storm** (20,000) | A storm field. | Everything in range is shocked 4 times a second and Charged (+60% Arcane taken, 35% slower). Stun chance 40%. | A turning vortex disc with a storm-eye beside it. |
 
 ### Longeye (Kinetic, map-wide sniper)

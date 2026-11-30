@@ -7,8 +7,8 @@
 // Per run: waves cleared, lives lost by cause, its damage calls (and how many landed on enemies
 // already dead), overkill (damage past a leaf enemy's health, i.e. carried into nothing), where
 // along the road its kills happen (0 = Rift, 1 = Heartfire), and kills per wave. For the Storm Coil
-// it also logs its strikes (forks per shot, chain length), and Ball Lightning's orbs (spawned,
-// spawns delayed for want of a target, arc ticks, targets per tick, empty ticks, and orb damage).
+// it also logs its strikes (forks per shot, chain length), and Ball Lightning's orbs (spawned, per
+// kill, share of the time every orb is out, arc ticks, targets per tick, empty ticks, and orb damage).
 import { readFileSync } from 'node:fs';
 import { TOWERS, TOWER_ORDER } from '../public/js/data/towers.js';
 import { runSolo } from './solo.js';
@@ -32,7 +32,7 @@ function measure(type, path, power, seed) {
   const [spot = 0, minor] = sp[cond] || sp.full || sp.alone || [];
   tier5.power = power;
   const m = { calls: 0, deadCalls: 0, raw: 0, dealt: 0, over: 0, carryIn: 0, killD: 0, kills: 0, strikes: 0, strikeHits: 0, shots: 0,
-    orbs: 0, orbWait: 0, orbTicks: 0, orbTargets: 0, orbEmpty: 0, orbDmg: 0, orbAhead: 0, killsByWave: {} };
+    orbs: 0, orbFull: 0, steps: 0, orbTicks: 0, orbTargets: 0, orbEmpty: 0, orbDmg: 0, orbAhead: 0, killsByWave: {} };
   const seen = new WeakSet();
   let depth = 0, lastDealt = 0;
   const setup = (game, t) => {
@@ -73,16 +73,16 @@ function measure(type, path, power, seed) {
     const emit = game.emit.bind(game);
     game.emit = (type, data) => { if (type === 'arc' && data.orb) m.orbDmg += lastDealt; emit(type, data); };
   };
-  let lastT5 = 0, lastShot = 0;
+  let lastShot = 0;
   const ticks = new WeakMap();
   const onStep = (game, t) => {
+    m.steps++;
     for (const f of game.fx) if (f.type === 'arc' && !f.orb) { m.strikes++; m.strikeHits += f.pts.length / 2 - 1; }
     game.fx.length = 0;
     if (t.shotN !== lastShot) { m.shots += t.shotN - lastShot; lastShot = t.shotN; }
     const s = t.stats;
-    if (!s.orbEvery) return;
-    if (t.t5T > lastT5 + 1e-6 && Math.abs(t.t5T - 0.3) < 0.02) m.orbWait++;   // the timer ran out with no live target: retry in 0.3s
-    lastT5 = t.t5T;
+    if (!s.orbMax) return;
+    if ((t.orbN || 0) >= s.orbMax) m.orbFull++;   // steps with every orb out
     for (const o of game.orbs) {
       if (!seen.has(o)) { seen.add(o); m.orbs++; ticks.set(o, o.tick); }
       const prev = ticks.get(o);
@@ -120,12 +120,12 @@ for (const k of list) {
       key: k, name: tier5.name, power: p, rel: +(p / baked).toFixed(2), seed, cleared: r.cleared, stalled: r.stalled || '', causes: r.causes, kills: m.kills, dmg: Math.round(m.dealt),
       deadCalls: pct(m.deadCalls, m.calls), overkill: pct(m.over, m.raw), carried: pct(m.carryIn, m.dealt), killAt: m.kills ? (m.killD / m.kills).toFixed(2) : '-',
       shots: m.shots, forksPerShot: m.shots ? (m.strikes / m.shots).toFixed(2) : '-', chainLen: m.strikes ? (m.strikeHits / m.strikes).toFixed(2) : '-',
-      orbs: m.orbs, orbWait: m.orbWait, orbTicks: m.orbTicks, orbTargetsPerTick: m.orbTicks ? (m.orbTargets / m.orbTicks).toFixed(2) : '-',
+      orbs: m.orbs, orbsPerKill: m.kills ? (m.orbs / m.kills).toFixed(3) : '-', orbFull: pct(m.orbFull, m.steps), orbTicks: m.orbTicks, orbTargetsPerTick: m.orbTicks ? (m.orbTargets / m.orbTicks).toFixed(2) : '-',
       orbEmpty: pct(m.orbEmpty, m.orbTicks), orbDmgShare: pct(m.orbDmg, m.dealt), orbAheadPerTick: m.orbTicks ? (m.orbAhead / m.orbTicks).toFixed(1) : '-',
       lastWaves: Object.entries(m.killsByWave).slice(-3).map(([w, n]) => `${w}:${n}`).join(' '), secs: Math.round((Date.now() - w0) / 1000),
     };
     if (type !== 'coil') for (const f of ['shots', 'forksPerShot', 'chainLen']) delete row[f];
-    if (!TOWERS[type].paths[path].tiers[4].set || !TOWERS[type].paths[path].tiers[4].set.orbEvery) for (const f of ['orbs', 'orbWait', 'orbTicks', 'orbTargetsPerTick', 'orbEmpty', 'orbDmgShare', 'orbAheadPerTick']) delete row[f];
+    if (!TOWERS[type].paths[path].tiers[4].set || !TOWERS[type].paths[path].tiers[4].set.orbMax) for (const f of ['orbs', 'orbsPerKill', 'orbFull', 'orbTicks', 'orbTargetsPerTick', 'orbEmpty', 'orbDmgShare', 'orbAheadPerTick']) delete row[f];
     if (json) console.log(JSON.stringify(row));
     else console.log(Object.entries(row).map(([f, v]) => `${f}=${typeof v === 'object' ? JSON.stringify(v) : v}`).join('  '));
   }

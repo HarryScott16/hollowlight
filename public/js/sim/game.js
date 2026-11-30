@@ -12,7 +12,7 @@ import { buildMap, mulberry32 } from './path.js';
 import { Grid } from './grid.js';
 import { updateNew, newKill, useNewAbility, eclipseGlobals, placeWhirl, mainPathOf, lendStar, moveTaper } from './newwards.js';
 import { createEnemy, updateEnemy, inherit, applySlow, regrow, strongScore } from './enemies.js';
-import { createTower, computeStats, upgradeInfo, updateTower, snipeHit, ignite, startLure, castStar, updateOrbs } from './towers.js';
+import { createTower, computeStats, upgradeInfo, updateTower, snipeHit, ignite, startLure, castStar, updateOrbs, orbFromKill } from './towers.js';
 import { updateProjectiles, updateZones, launchShell, updateMines, isLow } from './projectiles.js';
 import { endlessWave, endlessToughAfter } from './endless.js';
 
@@ -22,6 +22,17 @@ const gridBuf = [];
 // A ward's ability: one per type, or (round-2 wards) one per path, from its main path (tier 4+).
 export function abilityPath(t) { const pi = mainPathOf(t); return pi < 0 ? 0 : pi; }
 export function abilityFor(t) { const A = ABILITIES[t.type]; return A && A.paths ? A.paths[abilityPath(t)] : A; }
+
+// The lowest health one hit may leave a boss with `oneHost` (see Game.damage): just above the threshold
+// after the next host's, or a sliver if the next host is the last. 0 once every host has come.
+function hostFloor(e) {
+  const ph = e.def.phases;
+  if (e.phase >= ph.length) return 0;
+  const at = ph[e.phase].at;
+  let j = e.phase;
+  while (j < ph.length && ph[j].at === at) j++;
+  return j < ph.length ? (ph[j].at + 1e-6) * e.maxHp : 1e-6 * e.maxHp;
+}
 
 export class Game {
   constructor(opts = {}) {
@@ -63,6 +74,7 @@ export class Game {
     this.candles = [];        // Lampwright candles on the road (RULES.candleCap)
     this.spawned = 0;         // groups started so far (they take turns between a map's Rifts)
     this.orbs = [];           // Ball Lightning orbs rolling up the path
+    this.orbHit = false;      // an orb's damage is being dealt (its kills release no orb)
     this.vaults = [];
     this.spawners = [];
     this.pending = [];        // deferred shatter explosions
@@ -437,8 +449,11 @@ export class Game {
       dealt += soak;
     }
     if (dmg > 0) {
-      const d = Math.min(e.hp, dmg);
-      e.hp -= dmg;
+      // The Hollow King calls at most one host per hit: a hit can't take him past more than one
+      // host's threshold (or kill him while a host is still to come); the rest of it is lost.
+      const floor = e.def.oneHost ? hostFloor(e) : 0;
+      const d = Math.max(0, Math.min(e.hp - floor, dmg));
+      e.hp = floor > 0 ? Math.max(floor, e.hp - dmg) : e.hp - dmg;
       dealt += d;
     }
     if (src) src.dmg += dealt;
@@ -538,6 +553,8 @@ export class Game {
       }
       if (n) this.emit('wildfire', { x: e.x, y: e.y, r: fs.stats.spreadRadius });
     }
+    // Ball Lightning: the coil's kills release orbs.
+    if (src && src.stats && src.stats.orbMax && !this.orbHit) orbFromKill(this, e, src);
     // Bosses that die before every phase has burst still release the rest.
     const ph = e.def.phases;
     if (ph) while (e.phase < ph.length) { const p = ph[e.phase++]; this.spawnShed(e, p.type, p.count, 0); }

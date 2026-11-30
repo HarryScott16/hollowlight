@@ -1,10 +1,10 @@
 // Stall guard for the test tools only (bot.js, solo.js and the studies built on them). The game
-// itself never times a wave out and has no pushback limit: knockbacks, drags and currents can hold
-// a wave up as long as they like. A test run can't wait for ever, though, so a wave that hasn't
+// itself never times a wave out: stuns, roots and currents can hold a wave up as long as they like
+// (knockbacks are limited by RULES.knockImmune). A test run can't wait for ever, though, so a wave that hasn't
 // cleared after max(600 s, 5x the time it took to spawn) of simulated time ends the run as
 // "stalled" (its own outcome, neither a win nor a loss), and a whole run stops after RUN_CAP
 // simulated seconds. The guard also reports how far the Gloom were pushed back (game.pushback).
-export const WAVE_MIN = 600;      // s: no wave is called stalled before this (a slowed boss can take 300+)
+export const WAVE_MIN = Number(process.env.STALL_MIN || 600);   // s: no wave is called stalled before this (a slowed boss can take 300+; STALL_MIN=s to wait longer)
 export const SPAWN_MULT = 5;      // ...or before 5x its spawning time
 export const SPAWN_CAP = 1800;    // s: a wave still spawning after this is stalled too
 export const RUN_CAP = 30000;     // s of simulated time for a whole run (wave 150 takes ~10,000)

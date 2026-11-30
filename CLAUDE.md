@@ -101,7 +101,12 @@ The game never times a wave out. The test tools do (`tools/stall.js`, used
 by bot.js and solo.js): a wave not cleared after max(600 s, 5x its spawning time) ends the run as
 "stalled", and they report how far the Gloom were pushed back (`game.pushback`, `Game.pushBack`), by
 which ward, the slowest wave, and at a stall what's left and what holds it. `--knock=s` tries another
-immunity for one bot run. `tools/t5power.js` sweeps a tier 5's power and logs what changes inside it.
+immunity for one bot run, and `STALL_MIN=s` raises the 600 s floor (a stun-held late endless wave can take 900 s). `tools/t5power.js` sweeps a tier 5's power and logs what changes inside it.
+The Hollow King calls at most one host per hit (`oneHost` in `data/enemies.js`, `hostFloor` in
+`sim/game.js`): a hit can't take him past more than one fifth of his health while a host is still to come,
+so a one-shot can't release every host at once. Ball Lightning's orbs come from kills: everything the
+coil's lightning kills releases an orb where it fell (`orbFromKill`; up to `orbMax` out, `orbGap` apart;
+an orb's own kills release none, `game.orbHit`).
 
 ## Layout
 

@@ -2,6 +2,103 @@
 
 All on `master`, committed in steps and pushed; nothing shipped to the live site.
 
+## Update 2026-11-30: your four decisions
+
+You decided: no Snare change; Ball Lightning gets option 2 (orbs from kills), tuned to its target;
+the Hollow King calls at most one host per hit; `endless12` may stay a few waves over target.
+
+### Ball Lightning: orbs from kills (built)
+
+- Everything the coil's lightning kills releases an orb where it fell. The orb rolls back up the road
+  for 7 s, arcing into 6 enemies within 80 every 0.4 s, as before.
+- Up to 8 orbs out at once (`orbMax`). A kill within 40 px of one of its orbs on the same road adds
+  none (`orbGap`), so the orbs spread along the road instead of piling up on one spot.
+- **What an orb kills releases no orb.** My first version let orbs breed orbs. They ran a chain back up
+  to the Rift and camped there: 84% of its damage came from orbs, and the coil itself hardly fired.
+  It was strong (67 at x8) but didn't care where the coil stood.
+- A flyer it kills drops its orb on the nearest road.
+- **Power x24 -> x8, price 21,000 -> 23,500.** The price follows the bake rule for a tier 5 reaching 66
+  (the whole ward about 1.09x its pre-boost total).
+
+`node tools/t5power.js coil:1` (alone, blind spot removed, from wave 1), waves cleared:
+
+| Power | seed 1 | seed 2 | seed 3 |
+|---|--:|--:|--:|
+| x4 | 55 | 58 | 49 |
+| x6 | 59 | 62 | 59 |
+| **x8 (kept)** | **66** | 62 | 64 |
+| x10 | 68 | 65 | 69 |
+| x32 | 83 | 79 | 78 |
+| x48 | 85 | 86 | 84 |
+
+- **More power is always better now.** Before, every power from x8 to x96 stopped at 39, with one
+  lucky 55.
+- Orbs deal about 75% of its damage at every power. A run releases about 1,900-2,500 orbs (it was
+  0-15), and the 8-orb cap is full only 9-13% of the time.
+- Alone, with its blind spot (it can't see Veiled), it reaches 31 at x8: inside the blind tier 5s' ~25
+  floor.
+- Seed 1 at x8 hits the target of 66 exactly, which is how `t5fit.js` fits every tier 5. The
+  three-seed average at x8 is 64. x9 gave 66 / 65 / 59, so the seeds are just noisy.
+
+### The Hollow King: one host per hit (built)
+
+- One hit can take the King past at most one of his fifths: the 80 / 60 / 40 / 20% thresholds, each
+  a pair of phases that come together. He can't die while a host is still to come.
+- The rest of a bigger hit is lost, so it takes at least five hits to kill him: four hosts, then the
+  death burst. It's a flag on the King (`oneHost`), so other bosses could get it too.
+- His description now says "never more than one per hit".
+
+**Every attacking tier 5 at its baked power, before -> after** (solo, blind spots removed, seed 1). Only
+these moved:
+
+| Tier 5 | Before | After | Target | Why |
+|---|--:|--:|--:|---|
+| Ball Lightning | 55 (x24) | **66** (x8) | 66 | new orbs |
+| Worldpiercer | 69 | **78** | 68 | the King was its wall |
+| Worldbreaker | 67 | 70 | 70 | the King |
+| Stormlord | 70 | 71 | 72 | |
+| Eye of the Storm | 86 | 85 | 76 | |
+| Constellation | 64 | 62 | 60 | |
+
+The other 36 are unchanged. **Worldpiercer is now 10 over its target.** I haven't refitted it because
+you asked only for Ball Lightning. A refit would lower its power from x92: say if you want it.
+
+### Reruns
+
+**Campaign** (bot, seed 1, all four maps), against the tables in Part 3 below:
+- **Easy:** not rerun. Every strong and reasonable build already won with all 250 lives.
+- **Medium:** mostly a little better, because the King's hosts now come one at a time:
+  - `mixed12` now wins on all four maps (it lost on 40 on Rimecoil);
+  - `mixed` on Mirefen ends with 150 lives (was 71);
+  - `mixed12` and `mixed17` on Ashfork end with 150 (were 125 and 135).
+  - `mixedAlt` and `focused` still lose on 39-40 on some maps; every strong build wins.
+- **Hard:** about the same, with one exception: **`strong17` on Hollowmere now loses on wave 30** (was 60).
+  It leaks the Bastion at 16% health. That isn't today's change. With `--knock=0` it loses on 60 again,
+  so it comes from the knockback immunity of 2026-11-28: its Undertow can no longer keep pushing the Bastion
+  back. Elsewhere:
+  - `strong17` on Rimecoil loses on 60 (it won with 35 lives before);
+  - `strong17B` wins on Rimecoil (lost on 60 before);
+  - `strong12` on Hollowmere ends with 68 lives (81 before).
+
+**Endless** (Hollowmere Medium, `--endless --cap=170`):
+
+| Build | 2026-11-28 (1.5 s immunity) | Now |
+|---|---|---|
+| endless12 | lost on 137 | lost on 137 (with `STALL_MIN=4000`; see below) |
+| endless12B | lost on 126 | lost on 126 |
+| endless17 | lost on 122 | lost on 123 |
+
+- `endless12` first came back "stalled" on wave 134. It was a grind, not a freeze: one fast Husk with
+  26% health left, at 20% along the road, chain-stunned by its tier 5s (Worldpiercer's lances,
+  Stormlord's thunderbolts) and knocked back 24 px every 1.5 s.
+- Given longer, wave 134 clears at 736 s and 135 at 887 s. The test tools' 600 s limit can now be
+  raised for a run (`STALL_MIN=s`).
+- In play it's a slow wave, not a frozen one. Waves 131-135 taking 4-15 minutes is still a Worldpiercer
+  build's late-endless feel. Say if you want stuns limited the way knockback now is.
+
+**Checks:** `smoke.js` ok; `canvascheck.mjs` with Ball Lightning and Worldpiercer on the map (Hollowmere,
+wave 40, 600 frames): 0 frame errors, canvas state clean.
+
 ## Afternoon update: knockback immunity, and why Ball Lightning got worse with power
 
 ### 1. Knockback immunity (built)
@@ -150,7 +247,7 @@ hits a wall at wave 40. Two mechanics cause it:
 
 </details>
 
-**Fixes for Ball Lightning (pick one):**
+**Fixes for Ball Lightning (pick one):** *(2026-11-30: you picked 2, built: see the update at the top.)*
 1. **Fix the orb trigger** (smallest change): an orb spawns whenever anything is in the coil's reach,
    not only while its last target lives. Then lower its power: x8 already reaches ~61, so about x6-8
    meets its 66 target, and the price comes down to match.
@@ -161,7 +258,7 @@ hits a wall at wave 40. Two mechanics cause it:
    back toward the Rift, and can arc into flyers, so the King's Gloomwings meet one. Most work, and
    it's the one that also beats the King wall by design.
 
-Separately, for every tier 5 (your call): **the Hollow King could call at most one host per hit** (or
+Separately, for every tier 5 (your call; *2026-11-30: built*): **the Hollow King could call at most one host per hit** (or
 one every second or so), so a one-shot doesn't dump all of them at once in the same spot.
 
 ## What you decided (while you were around)
@@ -209,7 +306,7 @@ Full report with tables and charts: `docs/tier5-report.md` (port 3002, `/tier5-r
 |---|---|
 | Most tier 5s reach 60-80 alone, the best ~100 | **Met** for those that can see and hit everything: 58-98 (Shrapnel Storm 98, Wild Hunt 94, Thousand Bolts 92, Heavenly Host 81, Zenith 79). Before: best ~50. |
 | Blind ones no earlier than ~25 | **Nearly:** 21-24 (they all reach the 20s now, instead of 9-17). Easing Veiled and flyers in over 21-26 instead of 21-24 would push them to ~25: say if you want it. |
-| Every tier 5 >= 55 with blind spots removed | **Met except two:** Heartline (Ferrylight) 23, Ball Lightning (Storm Coil) 44. Neither responds to power; both need a design look. |
+| Every tier 5 >= 55 with blind spots removed | **Met except two:** Heartline (Ferrylight) 23, Ball Lightning (Storm Coil) 44. Neither responds to power; both need a design look. *(2026-11-30: Ball Lightning now 66.)* |
 | Every tier 5 >= 3x its tier 4 | **Met:** 3.7x (Kingslayer) to 84x. |
 | Support tier 5s pull their weight (partner test) | **Met, economy ones modest:** beside a Bolt Ward partner (65 with Veiled revealed) Anthem of War and Worldlight -> 85, Second Heartfire 81, Golden Age 73, Dragon's Hoard / Ember Tide 72. Beside a Mortar, False Moon 21 -> 49, Amber Trap 21 -> 48. |
 | Raise prices where very powerful | Done: Shrapnel Storm's ward 42k in all, Wild Hunt 32k, Thousand Bolts 34k, most 24-34k. |
@@ -353,7 +450,7 @@ pushback per enemy per wave would end it.
 ## Please look at
 
 1. **Pushback**: the Worldpiercer stall above. *Afternoon: fixed with knockback immunity (see the update at the top); a Thornwall hold can still freeze a wave.*
-2. *(Afternoon: Ball Lightning explained at the top: its orbs never spawn; pick a fix.)* **Heartline and Ball Lightning** fall short of the 55 target with blind spots removed; neither
+2. *(2026-11-30: Ball Lightning rebuilt with orbs from kills, 66 at x8; see the top.)* **Heartline and Ball Lightning** fall short of the 55 target with blind spots removed; neither
    responds to power (Heartline covers too little road from its pond; Ball Lightning gets worse above
    x24). Each needs a design change rather than numbers.
 3. **Blind tier 5s alone stop at 21-24**, a little short of ~25 (one more wave of easing would fix it).

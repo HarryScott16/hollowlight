@@ -388,8 +388,8 @@ export const TOWERS = {
 //            blast), magma/eruptDmg/eruptRadius/eruptRate (pools slow, and Gloom dying in them erupt)
 //   pulse    freezeHeavy (s a hulk is frozen), bossSlow, shatterChain (shatter blasts chill and can
 //            shatter again), waveEvery (s between map-wide frost waves), globalReveal
-//   chain    stagger (s a struck hulk is stunned by a thunderbolt), orbEvery/orbLife/orbHits/orbRadius/
-//            orbMul (ball lightning rolling back up the path), field/fieldMul/fieldHits (a storm field)
+//   chain    stagger (s a struck hulk is stunned by a thunderbolt), orbMax/orbGap/orbLife/orbHits/orbRadius/
+//            orbMul (kills release ball lightning rolling back up the road), field/fieldMul/fieldHits (a storm field)
 //   snipe    pctHeavy/pctBoss (share of a hulk's / boss's full health per shot), shrapnel (second
 //            bursts), doom/doomPct (the N toughest enemies on the map take +% from everything)
 //   flame    phoenix/phoenixMul (a phoenix sweeps the path near it), wyrmEvery/wyrmLen/wyrmDps/wyrmDur
@@ -424,7 +424,7 @@ const TIER5 = {
   ],
   coil: [
     { name: 'Stormlord', blurb: "Every strike is a thunderbolt, and thunderbolts stagger hulks.", cost: 27000, desc: 'Capstone power x14 (all its damage). Every strike calls a thunderbolt (x5, blast within 110). Hulks and bosses take x3, and a thunderbolt stuns a hulk 0.4s. x1.4 damage, x1.2 rate.', mul: { damage: 1.4, rate: 1.2 }, set: { smiteEvery: 1, smiteMul: 5, smiteRadius: 110, heavyMul: 3, stagger: 0.4 }, power: 14 },
-    { name: 'Ball Lightning', blurb: "Releases orbs of ball lightning that roll back up the road, arcing into everything.", cost: 21000, desc: 'Capstone power x24 (all its damage). x2 damage, x1.2 rate. Every 1.2s an orb of ball lightning rolls up the path from near the coil for 7s, arcing into 6 enemies within 80 every 0.4s for 80% damage.', mul: { damage: 2, rate: 1.2 }, set: { orbEvery: 1.2, orbLife: 7, orbHits: 6, orbRadius: 80, orbMul: 0.8 }, power: 24 },
+    { name: 'Ball Lightning', blurb: "Its kills release orbs of ball lightning that roll back up the road, arcing into everything.", cost: 23500, desc: 'Capstone power x8 (all its damage). x2 damage, x1.2 rate. Everything its lightning kills releases an orb of ball lightning (up to 8 at once) that rolls back up the road for 7s, arcing into 6 enemies within 80 every 0.4s for 80% damage.', mul: { damage: 2, rate: 1.2 }, set: { orbMax: 8, orbGap: 40, orbLife: 7, orbHits: 6, orbRadius: 80, orbMul: 0.8 }, power: 8 },
     { name: 'Eye of the Storm', blurb: "A storm field: everything near it is Charged, slowed and shocked constantly.", cost: 26500, desc: 'Capstone power x22 (all its damage). Everything in range takes a shock (a third of its damage) 4 times a second and is Charged: +60% Arcane damage taken, 35% slower. Stun chance 40%. x1.5 damage, x1.2 rate.', mul: { damage: 1.5, rate: 1.2 }, set: { field: true, fieldMul: 0.35, fieldHits: 40, chargedPct: 0.6, chargedSlow: 0.35, chargedDur: 3, stunChance: 0.4 }, power: 22 },
   ],
   longeye: [
