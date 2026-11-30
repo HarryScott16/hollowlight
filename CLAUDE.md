@@ -97,6 +97,11 @@ wave or waterspout) an enemy is braced for `RULES.knockImmune` (1.5 s, `e.knockT
 skip the push (their damage still lands), and it shows a steel bracket under its feet. Steady currents
 (a whirlpool's pull, the flood, a wisp holding the road) are `'drift'` and neither check nor brace;
 a player's ability (Reel In) is `'force'`: it always lands and braces (`Game.pushBack(e, px, src, mode)`).
+Stun immunity (2026-11-30), the same way: a stun braces an enemy for its own length plus
+`RULES.stunImmune` (1.5 s, `e.stunImm`; `stun(e, dur, force)` in `sim/enemies.js`); stuns while braced are
+skipped (their damage still lands), a player's ability (the Flare, Smite) always stuns and braces, and
+holds (`hold()`: Snare roots, Lampwright/Undertow/Ferrylight holds, Amber Trap) aren't stuns and are
+unchanged. Freezes already had this (`freezeImm`). The bracket shows for both (`braced` in `enemyArt.js`).
 The game never times a wave out. The test tools do (`tools/stall.js`, used
 by bot.js and solo.js): a wave not cleared after max(600 s, 5x its spawning time) ends the run as
 "stalled", and they report how far the Gloom were pushed back (`game.pushback`, `Game.pushBack`), by

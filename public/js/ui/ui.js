@@ -91,7 +91,7 @@ function statRows(def, s) {
     if (s.lance) rows.push(['Lance', 'full map']);
   } else if (k === 'mortar') {
     rows.push(['Blast radius', String(Math.round(s.radius))], ['Enemies per blast', String(s.maxHits)], ['Shells per volley', String(s.shells)]);
-    if (s.stun) rows.push(['Stun', `${s.stun}s`]);
+    if (s.stun) rows.push(['Stun', `${s.stun}s (then braced ${RULES.stunImmune}s)`]);
     if (s.burnDps) rows.push(['Burn', `${s.burnDps}/s`]);
     if (s.poolDps) rows.push(['Fire pool', `${s.poolDps}/s for ${s.poolDur}s`]);
     if (s.cluster) rows.push(['Bomblets', String(s.cluster)]);
@@ -109,7 +109,7 @@ function statRows(def, s) {
     if (s.falloff < 1) rows.push(['Jump loss', pct(1 - s.falloff)]);
     if (s.forks > 1) rows.push(['Chains per strike', String(s.forks)]);
     if (s.heavyMul) rows.push(['vs hulks and bosses', `x${s.heavyMul}`]);
-    if (s.stunChance) rows.push(['Stun chance', pct(s.stunChance)]);
+    if (s.stunChance) rows.push(['Stun chance', `${pct(s.stunChance)} (then braced ${RULES.stunImmune}s)`]);
     if (s.chargedPct) rows.push(['Charged', `+${pct(s.chargedPct)} arcane`]);
     if (s.smiteEvery) rows.push(['Thunderbolt', `every ${s.smiteEvery}, x${s.smiteMul}`]);
   } else if (k === 'snipe') {

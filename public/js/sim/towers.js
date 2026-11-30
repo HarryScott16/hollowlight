@@ -1,7 +1,7 @@
 // Tower state, upgrade rules and attack behaviours. No DOM access.
 import { TOWERS } from '../data/towers.js';
 import { RULES } from '../data/rules.js';
-import { applySlow, strongScore } from './enemies.js';
+import { applySlow, strongScore, stun } from './enemies.js';
 import { mark, addZone, newBolt, newShell } from './projectiles.js';
 import { NEW_BEHAVIOURS, newTowerFields } from './newwards.js';
 
@@ -345,9 +345,9 @@ function strike(game, t, s, first, smite) {
     game.damage(cur, s.heavyMul && cur.def.heavy ? dmg * s.heavyMul : dmg, s.type, t, opts);
     if (cur.alive) {
       if (!cur.def.heavy) {
-        if (smite && j === 0) cur.stunT = Math.max(cur.stunT, 1);
-        else if (s.stunChance && game.rand() < s.stunChance) cur.stunT = Math.max(cur.stunT, s.stunDur);
-      } else if (smite && j === 0 && s.stagger && !cur.def.boss) cur.stunT = Math.max(cur.stunT, s.stagger);   // Stormlord
+        if (smite && j === 0) stun(cur, 1);
+        else if (s.stunChance && game.rand() < s.stunChance) stun(cur, s.stunDur);
+      } else if (smite && j === 0 && s.stagger && !cur.def.boss) stun(cur, s.stagger);   // Stormlord
       if (s.chargedPct) { cur.chargedT = s.chargedDur; cur.chargedPct = s.chargedPct; cur.chargedSlow = s.chargedSlow; }
     }
     if (j === 0 && smite) {
@@ -517,7 +517,7 @@ export function snipeHit(game, t, s, e, dmg, big) {
   // Kingslayer: a share of a hulk's or boss's whole health, and a stagger.
   if (s.pctHeavy && e.def.heavy && e.alive) {
     game.damage(e, e.maxHp * (e.def.boss ? s.pctBoss : s.pctHeavy), 'true', t, KING);
-    if (e.alive) { if (e.def.boss) applySlow(e, 0.3, 1); else e.stunT = Math.max(e.stunT, s.stagger); }
+    if (e.alive) { if (e.def.boss) applySlow(e, 0.3, 1); else stun(e, s.stagger); }
   }
   if (s.shieldStall && e.alive && e.maxShield > 0) e.shieldCd = Math.max(e.shieldCd, s.shieldStall);
   // Kingslayer: a shot that kills carries on to the nearest enemy within 90, up to killChain times.

@@ -537,7 +537,8 @@ function lowOverlay(r) {
   return overlay(`lw${Math.round(r)}`, R, (g) => { g.scale(1, 0.5); g.strokeStyle = 'rgba(255,224,58,0.9)'; g.lineWidth = 2.4; g.setLineDash([4, 3]); g.beginPath(); g.arc(0, 0, r + 1, 0, TAU); g.stroke(); });
 }
 
-// Braced (knocked back moments ago, so further knockbacks don't move it: e.knockT): a steel bracket
+// Braced (knocked back or stunned moments ago, so further knockbacks don't move it and further stuns
+// don't hold it: e.knockT, or e.stunImm once the stun has worn off): a steel bracket
 // under its feet, planted with two short spikes.
 function braceOverlay(r) {
   const R = r + 5;
@@ -551,6 +552,7 @@ function braceOverlay(r) {
     }
   });
 }
+const braced = (e) => e.knockT > 0 || (e.stunImm > 0 && e.stunT <= 0);
 function drawBrace(ctx, r) { const R = r + 5; ctx.drawImage(braceOverlay(r), -R, r * 0.55 - R, R * 2, R * 2); }
 
 // The renderer's base transform (its scale and screen-shake offset). drawEnemy sets the whole
@@ -605,7 +607,7 @@ export function drawEnemy(ctx, e, lite, quality = lite ? 1 : 2) {
 
   // status overlays, upright (cached where they're common); skipped entirely when there are none
   const q2 = quality === 2;
-  if (!(e.shield > 0 || e.veiled || e.freezeT > 0 || (e.slowT > 0 && q2) || e.stunT > 0 || e.flash > 0 || e.groundT > 0 || e.knockT > 0 || (q2 && (e.burnT > 0 || e.searT > 0 || e.markT > 0 || e.chargedT > 0 || e.hasteT > 0)))) {
+  if (!(e.shield > 0 || e.veiled || e.freezeT > 0 || (e.slowT > 0 && q2) || e.stunT > 0 || e.flash > 0 || e.groundT > 0 || braced(e) || (q2 && (e.burnT > 0 || e.searT > 0 || e.markT > 0 || e.chargedT > 0 || e.hasteT > 0)))) {
     queueBar(e, x, y, r);
     return;
   }
@@ -685,7 +687,7 @@ export function drawEnemy(ctx, e, lite, quality = lite ? 1 : 2) {
   if (e.rootT > 0) { const R = r + 7; ctx.drawImage(heldOverlay(r), -R, -R, R * 2, R * 2); }
   else if (e.stunT > 0) ctx.drawImage(stunOverlay(r, e.wob), -(r * 1.6 + 8), -(r * 1.6 + 8), (r * 1.6 + 8) * 2, (r * 1.6 + 8) * 2);
   if (e.groundT > 0 && !(e.lureT > 0)) { const R = r + 4; ctx.drawImage(lowOverlay(r), -R, 16 - R * 0.5, R * 2, R); }
-  if (e.knockT > 0) drawBrace(ctx, r);
+  if (braced(e)) drawBrace(ctx, r);
   if (e.flash > 0) {
     const R = r * 1.05 + 1;
     ctx.globalAlpha = Math.min(1, e.flash * 10);
@@ -708,7 +710,7 @@ function drawCrowdEnemy(ctx, e, x, y, r, quality) {
     const lv = Math.min(FLASH_LV, Math.ceil(e.flash * 10 * FLASH_LV)), R = r * 1.05 + 1;
     ctx.drawImage(overlay(`fq${Math.round(r)}|${lv}`, R, (g) => { g.fillStyle = '#fff'; g.globalAlpha = lv / FLASH_LV; g.beginPath(); g.arc(0, 0, r * 1.05, 0, TAU); g.fill(); }), -R, -R, R * 2, R * 2);
   }
-  const brace = e.knockT > 0 && quality > 0;   // (a huge crowd skips it)
+  const brace = braced(e) && quality > 0;   // (a huge crowd skips it)
   if (e.shield > 0 || e.freezeT > 0 || e.stunT > 0 || e.groundT > 0 || brace) {
     ctx.setTransform(BS, 0, 0, BS, BX + x * BS, BY + y * BS);
     if (brace) drawBrace(ctx, r);

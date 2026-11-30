@@ -11,7 +11,7 @@ import { FLARE, LAST_LIGHT, ABILITIES } from '../data/abilities.js';
 import { buildMap, mulberry32 } from './path.js';
 import { Grid } from './grid.js';
 import { updateNew, newKill, useNewAbility, eclipseGlobals, placeWhirl, mainPathOf, lendStar, moveTaper } from './newwards.js';
-import { createEnemy, updateEnemy, inherit, applySlow, regrow, strongScore } from './enemies.js';
+import { createEnemy, updateEnemy, inherit, applySlow, regrow, strongScore, stun } from './enemies.js';
 import { createTower, computeStats, upgradeInfo, updateTower, snipeHit, ignite, startLure, castStar, updateOrbs, orbFromKill } from './towers.js';
 import { updateProjectiles, updateZones, launchShell, updateMines, isLow } from './projectiles.js';
 import { endlessWave, endlessToughAfter } from './endless.js';
@@ -649,7 +649,7 @@ export class Game {
     const list = this.enemies.slice();
     for (const e of list) {
       if (!e.alive) continue;
-      if (!e.def.heavy) e.stunT = Math.max(e.stunT, FLARE.stun);
+      if (!e.def.heavy) stun(e, FLARE.stun, true);
       this.damage(e, e.def.heavy ? FLARE.heavyDmg : FLARE.dmg, 'true', null, FLARE_HIT);
     }
     this.emit('flare', { x: this.map.data.goal.x, y: this.map.data.goal.y });
@@ -771,7 +771,7 @@ export class Game {
       this.grid.query(e.x, e.y, ab.radius, buf);
       const around = buf.slice();
       const x = e.x, y = e.y;
-      if (!e.def.heavy) e.stunT = Math.max(e.stunT, ab.stun);
+      if (!e.def.heavy) stun(e, ab.stun, true);
       this.damage(e, dmg, s.type, st.src, BIG);
       for (const o of around) if (o !== e && o.alive) this.damage(o, dmg * 0.5, s.type, st.src, QUIET);
       this.emit('smite', { x, y, r: ab.radius });

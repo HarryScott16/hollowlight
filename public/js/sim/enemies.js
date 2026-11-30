@@ -1,5 +1,6 @@
 // Enemy creation and per-step behaviour. No DOM access.
 import { ENEMIES, PARENT } from '../data/enemies.js';
+import { RULES } from '../data/rules.js';
 
 // mods: { hpMul (tough types only), speedMul, veiled, mending }. `root` ties every layer shed from
 // one spawned enemy together, so a single bolt or chain can't strike the same enemy twice by
@@ -26,7 +27,7 @@ export function createEnemy(game, type, dist, wave, mods, root, route = 0) {
     mends: 0,      // times this lineage has grown a layer back (capped at MAX_MENDS)
     unpaid: 0,     // layers grown back that pay no gold when broken again
     // status effects
-    slowT: 0, slowF: 0, freezeT: 0, freezeImm: 0, stunT: 0,
+    slowT: 0, slowF: 0, freezeT: 0, freezeImm: 0, stunT: 0, stunImm: 0,
     markT: 0, markPct: 0, brittleT: 0, brittlePct: 0,
     chargedT: 0, chargedPct: 0, chargedSlow: 0, scorchT: 0, scorchPct: 0,
     burnT: 0, burnDps: 0, burnSrc: null, burnType: 'blast', revealT: 0, zoneT: -1,
@@ -61,6 +62,17 @@ export function applySlow(e, factor, dur) {
   if (dur > e.slowT) e.slowT = dur;
 }
 
+// Stun an enemy for dur s. A stun is skipped while the enemy is braced (e.stunImm: the stun's own
+// length plus RULES.stunImmune after it), so stuns can't chain into a hold that never ends; the hit's
+// damage still lands. force (a player's ability) always stuns, and braces too. Holds (hold() in
+// towers.js / newwards.js) set stunT directly and neither check nor brace.
+export function stun(e, dur, force = false) {
+  if (!force && e.stunImm > 0) return false;
+  if (dur > e.stunT) e.stunT = dur;
+  e.stunImm = Math.max(e.stunImm, dur + RULES.stunImmune);
+  return true;
+}
+
 const MEND_DELAY = 3;
 const MAX_MENDS = 2;
 
@@ -71,6 +83,7 @@ export function updateEnemy(game, e, dt) {
   if (e.freezeT > 0) e.freezeT -= dt;
   if (e.freezeImm > 0) e.freezeImm -= dt;
   if (e.stunT > 0) e.stunT -= dt;
+  if (e.stunImm > 0) e.stunImm -= dt;
   if (e.markT > 0) e.markT -= dt;
   if (e.brittleT > 0) e.brittleT -= dt;
   if (e.chargedT > 0) e.chargedT -= dt;

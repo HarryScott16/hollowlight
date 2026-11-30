@@ -2,6 +2,90 @@
 
 All on `master`, committed in steps and pushed; nothing shipped to the live site.
 
+## Update 2026-11-30 (later): stun immunity, Worldpiercer refit
+
+You decided: refit Worldpiercer to its target; give stuns a short immunity like knockback, consistent
+with the knockback and hold rules; leave Hard `strong17`'s wave-30 loss alone.
+
+### Stun immunity (built)
+
+- A stun braces the enemy for its own length plus 1.5 s (`RULES.stunImmune`, one constant; `e.stunImm`).
+  Stuns that land while it's braced are skipped, and their damage still lands. Every stun goes
+  through `stun(e, dur, force)` in `sim/enemies.js`.
+- **The same rules as knockback:**
+  - ordinary stuns check and brace: Worldpiercer's lances, mortar shells, Stormlord's and Kingslayer's
+    staggers, coil thunderbolts and stun chance, Falling Sky;
+  - a player's ability always stuns and braces: the Flare, and the stun of the Smite ability (like Reel In).
+- **The hold rule, as you decided for the Snare:** holds aren't stuns and are unchanged. That covers
+  Snare roots, Lampwright, Undertow and Ferrylight holds, and Amber Trap.
+- **Freezes already worked this way** (`freezeImm`: the freeze plus 1.5 s), so all three now match.
+- **One cue for braced:** the steel bracket under the feet now also shows once a stun has worn off, while
+  the enemy can't be stunned again. The stat rows read "Stun 0.6s (then braced 1.5s)".
+
+### Worldpiercer refit: x92 -> x60 (price stays 22,500)
+
+Worldpiercer alone is flat at 69 from x40 to x150. A wall of numbers at wave 70 stops it. Seed 1 at x92
+happened to break through, which is where this morning's 78 came from:
+
+| Power | seed 1 | seed 2 | seed 3 |
+|---|--:|--:|--:|
+| x30 | 62 | | |
+| x40 | 69 | 61 | 69 |
+| x46 | 69 | 64 | 69 |
+| **x60 (kept)** | **69** | 61 | 69 |
+| x92 (was) | 78 | 61 | 69 |
+| x150 | 69 | | |
+
+- **So the solo test doesn't pin its power; endless does.** I first set x46 (the fit's 69 at the lowest
+  power). But in endless, `endless17` then fell to wave 110, below the 115-130 target: Worldpiercer
+  carries that build late. Then I tried:
+  - x60: `endless17` loses on 124 and `endless12` on 130, both in range;
+  - x70: `endless12` froze on the Snare hold (below).
+- So x60 it is: solo 69 (target 68), and the endless builds in range.
+- **The price stays 22,500,** since the bake rule gives 22,000-22,500 for a tier 5 reaching 68-69.
+
+### Reruns (everything at the new settings)
+
+**Every attacking tier 5** at its baked power: only Worldpiercer moved (78 -> 69). The stun immunity moved
+Stormlord 71 -> 72, Kingslayer 59 -> 58 and Falling Sky 74 -> 75. The other 38 are unchanged.
+
+**Endless** (Hollowmere Medium, `--endless --cap=170`):
+
+| Build | This morning | Now | Slowest wave now |
+|---|---|---|---|
+| endless12 | lost on 137 (waves 134-135 took 736 / 887 s) | **lost on 130** | 112 s |
+| endless12B | lost on 126 | lost on 126 | 94 s |
+| endless17 | lost on 123 | lost on 124 | 112 s |
+
+All three now end inside 115-130, and no late-endless wave drags: the slowest is under 2 minutes.
+`endless12` needed both changes. With stun immunity off it reached 136 (slowest wave 442 s); with
+Worldpiercer at x92 it froze.
+
+**The Snare hold can still freeze a wave.** With Worldpiercer at x92 or x70, `endless12` froze on wave
+131-133:
+- 33 enemies bunched at 79% along the road, rooted by Thornwall, all slowed, Menders healing;
+- 1-2 million px of pushback;
+- the stun immunity can't help, because roots are holds.
+
+At x60 it doesn't happen in this run, but it's the hold you chose to keep.
+
+**Campaign** (bot, seed 1, Medium and Hard on all four maps): Worldpiercer's power makes no difference
+here (x46 and x60 gave identical results). Against this morning, the stun immunity moved these:
+- **Medium:**
+  - `focused` now wins on all four maps: Hollowmere won 114 (was lost on 40), Mirefen ends with 150.
+  - `mixed12` on Rimecoil loses on 40 again, as it did before the King change.
+  - `strong17` on Rimecoil ends with 134 lives (was 138).
+  - Every strong build still wins.
+- **Hard:**
+  - `strong17` wins on Rimecoil (84) and Mirefen (100), where it lost on 60.
+  - `strongThird` on Ashfork ends with 63 lives (was 38).
+  - `strong12` ends with 92 lives on Hollowmere (was 68) and 95 on Rimecoil (was 90).
+  - The reasonable builds move by a wave either way.
+  - `strong17` on Hollowmere still loses on 30 (left alone).
+
+**Checks:** `smoke.js` ok; `canvascheck.mjs` with Worldpiercer, Falling Sky and Stormlord on Hollowmere
+(wave 40, 600 frames): 0 frame errors, canvas state clean.
+
 ## Update 2026-11-30: your four decisions
 
 You decided: no Snare change; Ball Lightning gets option 2 (orbs from kills), tuned to its target;
@@ -61,7 +145,7 @@ these moved:
 | Constellation | 64 | 62 | 60 | |
 
 The other 36 are unchanged. **Worldpiercer is now 10 over its target.** I haven't refitted it because
-you asked only for Ball Lightning. A refit would lower its power from x92: say if you want it.
+you asked only for Ball Lightning. A refit would lower its power from x92: say if you want it. *(Later: refitted to x60, see above.)*
 
 ### Reruns
 
@@ -94,7 +178,7 @@ you asked only for Ball Lightning. A refit would lower its power from x92: say i
 - Given longer, wave 134 clears at 736 s and 135 at 887 s. The test tools' 600 s limit can now be
   raised for a run (`STALL_MIN=s`).
 - In play it's a slow wave, not a frozen one. Waves 131-135 taking 4-15 minutes is still a Worldpiercer
-  build's late-endless feel. Say if you want stuns limited the way knockback now is.
+  build's late-endless feel. Say if you want stuns limited the way knockback now is. *(Later: done, see above.)*
 
 **Checks:** `smoke.js` ok; `canvascheck.mjs` with Ball Lightning and Worldpiercer on the map (Hollowmere,
 wave 40, 600 frames): 0 frame errors, canvas state clean.

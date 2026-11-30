@@ -1,6 +1,6 @@
 // Projectiles, explosions and lingering ground zones. No DOM access.
 import { hookHit } from './newwards.js';
-import { applySlow } from './enemies.js';
+import { applySlow, stun } from './enemies.js';
 const buf = [];
 // A flyer circling a Moth Lantern (or still grounded by Flypaper) flies low: anything can hit it.
 export const isLow = (e) => e.lureW > 0.5 || e.groundT > 0;
@@ -46,7 +46,7 @@ function hitBolt(game, p, e) {
   if (e.alive && s.knockback && !e.def.heavy) game.pushBack(e, s.knockback, p.src);
   if (p.hook && p.drag) hookHit(game, p, e);   // Ferrylight harpoons
   // Worldpiercer: the giant lance stuns everything it passes through.
-  if (p.rend && e.alive && !e.def.boss) e.stunT = Math.max(e.stunT, e.def.heavy ? p.rend * 0.4 : p.rend);
+  if (p.rend && e.alive && !e.def.boss) stun(e, e.def.heavy ? p.rend * 0.4 : p.rend);
   // Thousand Bolts: a bolt that kills splits into new bolts.
   if (!e.alive && s.splitKill && (p.gen || 0) < 3 && p.src.splitTokens >= 1) split(game, p, e, s);
   if (s.markPct) {
@@ -117,12 +117,12 @@ function starBurst(game, p, e, s) {
   const cap = p.sky ? s.skyHits : s.starHits;
   STAR.armorPierce = s.armorPierce || 0;
   // Falling Sky: the falling star stuns what it lands on (hulks excepted).
-  if (p.sky && e.alive && !e.def.heavy) e.stunT = Math.max(e.stunT, s.skyStun);
+  if (p.sky && e.alive && !e.def.heavy) stun(e, s.skyStun);
   for (const o of list) {
     if (o === e || !o.alive || !game.targetable(o, s, true)) continue;
     if ((o.x - x) ** 2 + (o.y - y) ** 2 > (r + o.r * 0.5) ** 2) continue;
     game.damage(o, p.dmg * s.starMul, s.type, p.src, STAR);
-    if (p.sky && o.alive && !o.def.heavy) o.stunT = Math.max(o.stunT, s.skyStun);
+    if (p.sky && o.alive && !o.def.heavy) stun(o, s.skyStun);
     if (++n >= cap) break;
   }
   game.emit('starburst', { x, y, r, comet: !!p.comet, sky: !!p.sky });
@@ -171,8 +171,8 @@ export function explode(game, x, y, s, src, sub, kind = 'shell') {
     if (!e.alive) continue;
     game.damage(e, dmg, s.type, src);
     if (!e.alive) continue;
-    if (s.stun && !e.def.heavy) e.stunT = Math.max(e.stunT, s.stun * (sub ? 0.5 : 1));
-    else if (s.heavyStun && e.def.heavy && !e.def.boss) e.stunT = Math.max(e.stunT, s.heavyStun);
+    if (s.stun && !e.def.heavy) stun(e, s.stun * (sub ? 0.5 : 1));
+    else if (s.heavyStun && e.def.heavy && !e.def.boss) stun(e, s.heavyStun);
     if (s.burnDps) {
       if (e.burnT <= 0 || s.burnDps >= e.burnDps) { e.burnDps = s.burnDps; e.burnType = 'blast'; e.burnSrc = src; }
       e.burnT = Math.max(e.burnT, s.burnDur);
