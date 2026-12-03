@@ -1,7 +1,7 @@
 // Tower state, upgrade rules and attack behaviours. No DOM access.
 import { TOWERS } from '../data/towers.js';
 import { RULES } from '../data/rules.js';
-import { applySlow, strongScore, stun } from './enemies.js';
+import { applySlow, strongScore, stun, hold } from './enemies.js';
 import { mark, addZone, newBolt, newShell } from './projectiles.js';
 import { NEW_BEHAVIOURS, newTowerFields } from './newwards.js';
 
@@ -863,7 +863,7 @@ function bite(game, t, s, e) {
   if (!e.alive) return;
   if (s.slow) applySlow(e, s.slow, s.slowDur);
   if (s.rootDur && !e.def.heavy) hold(e, s.rootDur);
-  if (s.heavyRoot && e.def.heavy && t.heavyCd <= 0) { t.heavyCd = s.heavyRootEvery; hold(e, s.heavyRoot); game.emit('bind', { x: e.x, y: e.y, r: e.r + 6, heavy: true }); }
+  if (s.heavyRoot && e.def.heavy && t.heavyCd <= 0 && hold(e, s.heavyRoot)) { t.heavyCd = s.heavyRootEvery; game.emit('bind', { x: e.x, y: e.y, r: e.r + 6, heavy: true }); }
   if (s.rootRadius && t.rootCd <= 0) {
     t.rootCd = 1;
     game.grid.query(t.x, t.y, s.rootRadius, near);
@@ -876,11 +876,12 @@ function bite(game, t, s, e) {
     game.emit('bind', { x: t.x, y: t.y, r: s.rootRadius, heavy: false });
   }
 }
-// Seal of Dawn: binds the strongest enemy near the snare (bosses too), and it takes more damage.
+// Seal of Dawn: binds the strongest enemy near the snare (bosses too) that isn't braced against holds,
+// and it takes more damage.
 function seal(game, t, s) {
   game.grid.query(t.x, t.y, s.sealRange, buf);
   let best = null, bs = -1;
-  for (const e of buf) if (e.alive && !e.def.flying && e.hp + e.shield > bs && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= s.sealRange ** 2) { bs = e.hp + e.shield; best = e; }
+  for (const e of buf) if (e.alive && !e.def.flying && !(e.holdImm > 0) && e.hp + e.shield > bs && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= s.sealRange ** 2) { bs = e.hp + e.shield; best = e; }
   if (!best) { t.t5T = 0.3; return; }
   t.t5T = s.sealEvery;
   const dur = best.def.boss ? s.sealBoss : s.sealDur;
@@ -888,8 +889,6 @@ function seal(game, t, s) {
   best.markT = Math.max(best.markT, dur); best.markPct = Math.max(best.markPct, s.sealAmp);
   game.emit('seal', { x: best.x, y: best.y, r: best.r + 12, dur, x0: t.x, y0: t.y });
 }
-// Held: can't move (a stun underneath, drawn as chains of light).
-function hold(e, dur) { e.stunT = Math.max(e.stunT, dur); e.rootT = Math.max(e.rootT, dur); }
 // Flashmines: lamps sown on the path near the snare, up to mineMax at once.
 function sowMines(game, t, s, dt) {
   if ((t.mineT -= dt) > 0) return;

@@ -99,13 +99,16 @@ skip the push (their damage still lands), and it shows a steel bracket under its
 a player's ability (Reel In) is `'force'`: it always lands and braces (`Game.pushBack(e, px, src, mode)`).
 Stun immunity (2026-11-30), the same way: a stun braces an enemy for its own length plus
 `RULES.stunImmune` (1.5 s, `e.stunImm`; `stun(e, dur, force)` in `sim/enemies.js`); stuns while braced are
-skipped (their damage still lands), a player's ability (the Flare, Smite) always stuns and braces, and
-holds (`hold()`: Snare roots, Lampwright/Undertow/Ferrylight holds, Amber Trap) aren't stuns and are
-unchanged. Freezes already had this (`freezeImm`). The bracket shows for both (`braced` in `enemyArt.js`).
+skipped (their damage still lands), and a player's ability (the Flare, Smite) always stuns and braces.
+Hold immunity (2026-12-03), the same again: a hold (`hold(e, dur, mode)` in `sim/enemies.js`: Snare roots
+and Thornwall's re-bites, Seal of Dawn, Lampwright/Undertow/Ferrylight holds, Amber Trap) braces for its
+length plus `RULES.holdImmune` (`e.holdImm`); holds while braced are skipped, abilities are `'force'`, and
+a wisp holding the road is `'drift'` (neither checks nor braces). Freezes already had this (`freezeImm`).
+The bracket shows for all of them (`braced` in `enemyArt.js`).
 The game never times a wave out. The test tools do (`tools/stall.js`, used
 by bot.js and solo.js): a wave not cleared after max(600 s, 5x its spawning time) ends the run as
 "stalled", and they report how far the Gloom were pushed back (`game.pushback`, `Game.pushBack`), by
-which ward, the slowest wave, and at a stall what's left and what holds it. `--knock=s` tries another
+which ward, the slowest wave, and at a stall what's left and what holds it. A stall fails `bot.js` and `solo.js` (exit code 1, `FAIL: ... stalled`). `--knock=s` tries another
 immunity for one bot run, and `STALL_MIN=s` raises the 600 s floor (a stun-held late endless wave can take 900 s). `tools/t5power.js` sweeps a tier 5's power and logs what changes inside it.
 The Hollow King calls at most one host per hit (`oneHost` in `data/enemies.js`, `hostFloor` in
 `sim/game.js`): a hit can't take him past more than one fifth of his health while a host is still to come,

@@ -6,7 +6,7 @@
 // in one pool on the game (game.candles) with a map-wide cap (RULES.candleCap), tick every 0.25 s
 // like ground zones, and are drawn from cached sprites; Choir notes are one grid query each.
 import { RULES } from '../data/rules.js';
-import { applySlow } from './enemies.js';
+import { applySlow, hold } from './enemies.js';
 import { newBolt, isLow } from './projectiles.js';
 
 const TAU = Math.PI * 2;
@@ -19,7 +19,6 @@ const small = (e) => !e.def.heavy && !e.def.tough && !e.def.boss;
 const layers = (e) => Math.ceil(e.hp / 10);
 // A ward's main path (the one at tier 3+), else -1.
 export function mainPathOf(t) { let pi = -1; for (let i = 0; i < 3; i++) if (t.tiers[i] >= 3 && (pi < 0 || t.tiers[i] > t.tiers[pi])) pi = i; return pi; }
-function hold(e, dur) { e.stunT = Math.max(e.stunT, dur); e.rootT = Math.max(e.rootT, dur); }
 
 // ---- shared targeting --------------------------------------------------------------------------
 // Can the ward hit this enemy (it sees Veiled within `sight` of itself)?
@@ -272,7 +271,7 @@ function updateWisps(game, dt) {
       if (w.great) {
         // a lantern-wisp holds back small Gloom; Heavies push through and take damage
         if (e.def.heavy) game.damage(e, s.damage * 2, s.type, w.src, DOT);
-        else { hold(e, 0.25); game.pushBack(e, 6, w.src, 'drift'); }
+        else { hold(e, 0.25, 'drift'); game.pushBack(e, 6, w.src, 'drift'); }
         continue;
       }
       if (w.hit.includes(e.root)) continue;
@@ -694,7 +693,7 @@ export function useNewAbility(game, t, type, ab, pi) {
       game.grid.query(t.x, t.y, s.range, buf);
       let best = null, bs = -1;
       for (const e of buf) if (e.alive && !e.def.boss && (!e.def.flying || s.hitsAir) && e.def.rank * 1e5 + e.dist > bs) { bs = e.def.rank * 1e5 + e.dist; best = e; }
-      if (best) { game.pushBack(best, ab.drag, t, 'force'); hold(best, 0.5); game.emit('hook', { x: best.x, y: best.y, x0: t.x, y0: t.y }); }
+      if (best) { game.pushBack(best, ab.drag, t, 'force'); hold(best, 0.5, 'force'); game.emit('hook', { x: best.x, y: best.y, x0: t.x, y0: t.y }); }
     } else if (pi === 1) t.broadsideT = ab.dur;
     else {
       t.lightfallT = ab.dur;
@@ -704,7 +703,7 @@ export function useNewAbility(game, t, type, ab, pi) {
         if (!e.alive) continue;
         let d = Math.atan2(e.y - t.y, e.x - t.x) - (t.beamA || 0);
         d = ((d + Math.PI) % TAU + TAU) % TAU - Math.PI;
-        if (Math.abs(d) <= (s.beamArc || 0.5) && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= len * len) { if (e.def.boss) applySlow(e, 0.6, ab.stop); else hold(e, ab.stop); }
+        if (Math.abs(d) <= (s.beamArc || 0.5) && (e.x - t.x) ** 2 + (e.y - t.y) ** 2 <= len * len) { if (e.def.boss) applySlow(e, 0.6, ab.stop); else hold(e, ab.stop, 'force'); }
       }
     }
   } else if (type === 'undertow') {
@@ -714,7 +713,7 @@ export function useNewAbility(game, t, type, ab, pi) {
       for (const c of game.candles) {
         if (c.land > 0) continue;
         game.grid.query(c.x, c.y, c.r + 10, buf);
-        for (const e of buf) if (e.alive && !e.def.boss && !e.def.flying && (e.x - c.x) ** 2 + (e.y - c.y) ** 2 <= (c.r + e.r * 0.5) ** 2) hold(e, e.def.heavy ? ab.heavy : ab.dur);
+        for (const e of buf) if (e.alive && !e.def.boss && !e.def.flying && (e.x - c.x) ** 2 + (e.y - c.y) ** 2 <= (c.r + e.r * 0.5) ** 2) hold(e, e.def.heavy ? ab.heavy : ab.dur, 'force');
       }
     } else if (pi === 1) {
       let n = 0;

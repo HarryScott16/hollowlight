@@ -1,5 +1,6 @@
 // Headless balance bot. Plays the real simulation with a few scripted strategies and reports
 // how each one fares. Usage: node tools/bot.js [strategyName] [-v]
+// It fails (exit code 1) if any wave stalls (tools/stall.js): the game must never hold a wave for ever.
 import { stallGuard } from './stall.js';
 import { Game } from '../public/js/sim/game.js';
 import { RULES } from '../public/js/data/rules.js';
@@ -512,3 +513,10 @@ for (const [name, strat] of Object.entries(STRATEGIES)) {
 }
 table();
 console.log(`(${Date.now() - t0} ms)`);
+// Stall check: a wave that never clears is a bug in the game (a hold, stun or push chain that never
+// lets go), not a result. Any stalled run fails the bot (exit code 1).
+const stalled = results.filter((r) => r.over === 'stalled');
+if (stalled.length) {
+  console.log(`\nFAIL: ${stalled.length} run(s) stalled: ${stalled.map((r) => `${r.name} on wave ${r.wave}`).join(', ')} (see the !! lines above)`);
+  process.exitCode = 1;
+} else console.log('stall check ok: every wave cleared or was lost');

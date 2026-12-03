@@ -2,6 +2,68 @@
 
 All on `master`, committed in steps and pushed; nothing shipped to the live site.
 
+## Update 2026-12-03: hold immunity, and the bots fail on a stall
+
+You asked for holds to get the same immunity as knockback and stuns, because the Thornwall Snare's
+roots could still freeze a wave, and for the bots to fail if any wave stalls.
+
+### Hold immunity (built, 1 s)
+
+- Every hold now goes through one `hold(e, dur, mode)` in `sim/enemies.js`. A hold braces the enemy
+  for its own length plus 1 s (`RULES.holdImmune`; `e.holdImm`). Holds that land while it's braced are
+  skipped, and their damage still lands (a Thornwall still bites every 0.5 s).
+- **Which holds:** Snare roots (a bite, Binding Circle's crowd, Lightbound's Heavy hold, Thornwall's
+  re-bites), Seal of Dawn, the Choir's crescendo, Ferrylight's anchor and Harbour Star, the Undertow's
+  spin and waterspout, Amber Trap.
+- **The same rules as knockback and stuns:** a player's ability always holds and braces (Reel In,
+  the Ferrylight beam's stop, the Lampwright's candle hold); a lantern-wisp holding the road is a
+  steady hold (`'drift'`, like a whirlpool's pull), which neither checks nor braces.
+- **Two small fixes that came with it:**
+  - Lightbound's Heavy hold only uses its 5 s cooldown when the hold lands;
+  - Seal of Dawn picks the strongest enemy that isn't braced, so its seal (and its +50% damage mark)
+    is never wasted on one that can't be held.
+- **One cue for braced:** the steel bracket now shows after a hold too. The Snare's stat row reads
+  "Holds for 0.9s (then braced 1s)".
+
+### Why 1 s
+
+`endless12` with Worldpiercer at x92 is the case that froze (Thornwall roots plus Menders):
+
+| Hold immunity | seed 1 | seed 2 |
+|---|---|---|
+| none | lost on 135, a 163 s wave | **stalled** on 132 (600 s) |
+| 0.5 s | lost on 132, slowest wave 111 s | lost on 132, 110 s |
+| 1 s | lost on 131, 111 s | lost on 132, 108 s |
+| 1.5 s | lost on 132, 114 s | - |
+
+- **Every duration from 0.5 s up ended the freeze in every run.**
+- **1 s leaves double the margin of 0.5 s, and still keeps a Thornwall's roots strong.** An enemy on a
+  Thornwall with 0.9 s roots is held about half the time, against 38% at 1.5 s.
+- **The cost to the Snare is small, because holds only matter in late endless.** In the campaign, every
+  hold-ward build gave the same result at no immunity, 1 s and 1.5 s. Enemies spend about 75
+  enemy-seconds held in a whole 40-wave run.
+
+### The bots fail on a stall
+
+- `tools/bot.js` ends with `stall check ok`, or `FAIL: N run(s) stalled: ...` and exit code 1.
+- `tools/solo.js` does the same for its one run.
+- The stall rule is unchanged: a wave not cleared after max(600 s, 5x its spawning time).
+- Checked: the no-immunity seed-2 run above fails with `FAIL: 1 run(s) stalled: endless12 on wave 132`.
+
+### Reruns (with 1 s)
+
+- **Endless:**
+  - `endless12` lost on 127 (was 130), slowest wave 109 s;
+  - `endless12B` lost on 126 (unchanged), 94 s;
+  - `endless17` lost on 123 (was 124), 116 s;
+  - all in 115-130, all under 2 minutes.
+- **Medium and Hard, every build (Hollowmere):**
+  - stall check ok on both;
+  - every result matches the 2026-11-30 run, including Hard `strong17` losing on 30;
+  - the probes `newWards`, `newFive` and Hard `strong17C` lose on wave 10, exactly as on `a510e1f`.
+- **Smoke:** ok.
+- **Canvas check:** Snares, Amber Trap and the Undertow on the map, 600 frames, clean.
+
 ## Update 2026-11-30 (later): stun immunity, Worldpiercer refit
 
 You decided: refit Worldpiercer to its target; give stuns a short immunity like knockback, consistent
@@ -18,6 +80,7 @@ with the knockback and hold rules; leave Hard `strong17`'s wave-30 loss alone.
   - a player's ability always stuns and braces: the Flare, and the stun of the Smite ability (like Reel In).
 - **The hold rule, as you decided for the Snare:** holds aren't stuns and are unchanged. That covers
   Snare roots, Lampwright, Undertow and Ferrylight holds, and Amber Trap.
+  *(2026-12-03: holds now have their own immunity, 1 s; see above.)*
 - **Freezes already worked this way** (`freezeImm`: the freeze plus 1.5 s), so all three now match.
 - **One cue for braced:** the steel bracket under the feet now also shows once a stun has worn off, while
   the enemy can't be stunned again. The stat rows read "Stun 0.6s (then braced 1.5s)".

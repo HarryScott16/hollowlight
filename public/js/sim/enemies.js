@@ -34,6 +34,7 @@ export function createEnemy(game, type, dist, wave, mods, root, route = 0) {
     searT: 0, searAmp: 0, brand: false,   // Scorched (Ember Censer): no healing, regrowing or shield recharge
     shatterT: 0, shatterDmg: 0, shatterRadius: 0, shatterSrc: null,
     rootT: 0, snaredBy: 0,                                  // held by a Thornlight Snare; the snare that bit it
+    holdImm: 0,                                             // braced: can't be held again yet (RULES.holdImmune)
     lure: null, lureT: 0, lureW: 0, lureA: 0, lureImm: 0, lureAmp: 0, groundT: 0,   // Moth Lantern
     knockT: 0,                                              // braced: can't be knocked back again yet (RULES.knockImmune)
     // Set later by wards (declared here so every enemy has the same shape: V8 keeps property access
@@ -64,12 +65,27 @@ export function applySlow(e, factor, dur) {
 
 // Stun an enemy for dur s. A stun is skipped while the enemy is braced (e.stunImm: the stun's own
 // length plus RULES.stunImmune after it), so stuns can't chain into a hold that never ends; the hit's
-// damage still lands. force (a player's ability) always stuns, and braces too. Holds (hold() in
-// towers.js / newwards.js) set stunT directly and neither check nor brace.
+// damage still lands. force (a player's ability) always stuns, and braces too. Holds have their own
+// brace (hold() below).
 export function stun(e, dur, force = false) {
   if (!force && e.stunImm > 0) return false;
   if (dur > e.stunT) e.stunT = dur;
   e.stunImm = Math.max(e.stunImm, dur + RULES.stunImmune);
+  return true;
+}
+
+// Hold an enemy for dur s (it can't move: a stun underneath, drawn as chains of light unless
+// chains is false). Like a stun, a hold braces the enemy for its own length plus RULES.holdImmune
+// (e.holdImm), and holds while braced are skipped (the hit's damage still lands), so roots can't
+// chain into a wave that never ends. mode 'force' (a player's ability) always holds and braces;
+// 'drift' (a steady hold on the road, like a wisp's) neither checks nor braces.
+export function hold(e, dur, mode = '', chains = true) {
+  if (mode !== 'drift') {
+    if (mode !== 'force' && e.holdImm > 0) return false;
+    e.holdImm = Math.max(e.holdImm, dur + RULES.holdImmune);
+  }
+  if (dur > e.stunT) e.stunT = dur;
+  if (chains && dur > e.rootT) e.rootT = dur;
   return true;
 }
 
@@ -92,6 +108,7 @@ export function updateEnemy(game, e, dt) {
   if (e.revealT > 0) e.revealT -= dt;
   if (e.hasteT > 0) e.hasteT -= dt;
   if (e.rootT > 0) e.rootT -= dt;
+  if (e.holdImm > 0) e.holdImm -= dt;
   if (e.groundT > 0) e.groundT -= dt;
   if (e.knockT > 0) e.knockT -= dt;
   if (e.lureImm > 0) e.lureImm -= dt;
@@ -165,7 +182,7 @@ function updateLure(e, dt) {
       e.lureImm = s.lureImm || 4;
       if (s.releaseSlow) applySlow(e, s.releaseSlow, s.releaseSlowDur);
       if (s.groundDur) e.groundT = Math.max(e.groundT, s.groundDur);
-      if (s.releaseHold) e.stunT = Math.max(e.stunT, s.releaseHold);   // Amber Trap: set in amber
+      if (s.releaseHold) hold(e, s.releaseHold, '', false);   // Amber Trap: set in amber (a hold, drawn as a stun)
       if (L.groundBonus) e.groundT = Math.max(e.groundT, L.groundBonus);
     }
     e.lureW = Math.min(1, e.lureW + dt * 2.5);

@@ -243,5 +243,6 @@ if (process.argv[1] && process.argv[1].endsWith('solo.js')) {
   const r = runSolo(o);
   console.log(JSON.stringify(r));
   console.log(`(${((Date.now() - w0) / 1000).toFixed(1)}s)`);
+  if (r.timedOut) { console.log(`FAIL: wave ${r.cleared + 1} stalled (${r.stalled})`); process.exitCode = 1; }
   void ENEMIES;
 }

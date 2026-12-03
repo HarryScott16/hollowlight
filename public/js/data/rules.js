@@ -37,8 +37,10 @@ export const RULES = {
   // Lampwright candles: at most this many on the map (all Lampwrights together; the oldest go out).
   candleCap: 160,
   stunImmune: 1.5,       // s after a stun wears off when the same enemy can't be stunned again (damage still lands).
-                         // Holds (a Snare's roots, a Lampwright's or Undertow's hold) aren't stuns; a player's
-                         // ability always stuns. Freezes already work this way (Rime: freezeImm).
+                         // A player's ability always stuns. Freezes already work this way (Rime: freezeImm).
+  holdImmune: 1,         // s after a hold wears off (a Snare's roots, a Lampwright's, Undertow's or Ferrylight's
+                         // hold, Amber Trap) when the same enemy can't be held again; damage still lands. A
+                         // player's ability always holds; a wisp holding the road is steady ('drift').
   knockImmune: 1.5,      // s after a knockback (a hit, drag, wave or spout) when the same enemy can't be knocked back
                          // again; damage still lands. Steady currents (whirlpool pull) aren't knockbacks.
   // A water ward stands at least this far inside a pond's shore.

@@ -54,7 +54,7 @@ function statRows(def, s) {
     const rows = [['Layers/s, crowd', fmt(estimateDps(k, s, true) / 10)], ['Damage per bite', num(s.damage)], ['Charges', String(Math.round(s.charges))], ['Refill', `${num(s.refill)}/s`]];
     if (s.armorPierce) rows.push(['Armour ignored', pct(s.armorPierce)]);
     if (s.slow) rows.push(['Slow', `${pct(s.slow)} for ${s.slowDur}s`]);
-    if (s.rootDur) rows.push(['Holds for', `${s.rootDur}s${s.rootHits ? `, ${s.rootHits} around` : ''}`]);
+    if (s.rootDur) rows.push(['Holds for', `${s.rootDur}s${s.rootHits ? `, ${s.rootHits} around` : ''} (then braced ${RULES.holdImmune}s)`]);
     if (s.heavyRoot) rows.push(['Holds a Heavy', `${s.heavyRoot}s every ${s.heavyRootEvery}s`]);
     if (s.mineMax) rows.push(['Mines', `${s.mineMax}, one per ${num(s.mineEvery)}s`], ['Mine burst', `${s.mineDmg} on ${s.mineHits}, ${s.mineRadius} wide`]);
     return rows;

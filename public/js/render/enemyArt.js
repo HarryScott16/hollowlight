@@ -537,8 +537,8 @@ function lowOverlay(r) {
   return overlay(`lw${Math.round(r)}`, R, (g) => { g.scale(1, 0.5); g.strokeStyle = 'rgba(255,224,58,0.9)'; g.lineWidth = 2.4; g.setLineDash([4, 3]); g.beginPath(); g.arc(0, 0, r + 1, 0, TAU); g.stroke(); });
 }
 
-// Braced (knocked back or stunned moments ago, so further knockbacks don't move it and further stuns
-// don't hold it: e.knockT, or e.stunImm once the stun has worn off): a steel bracket
+// Braced (knocked back, stunned or held moments ago, so further knockbacks don't move it and further
+// stuns and holds don't stop it: e.knockT, or e.stunImm / e.holdImm once it can move again): a steel bracket
 // under its feet, planted with two short spikes.
 function braceOverlay(r) {
   const R = r + 5;
@@ -552,7 +552,7 @@ function braceOverlay(r) {
     }
   });
 }
-const braced = (e) => e.knockT > 0 || (e.stunImm > 0 && e.stunT <= 0);
+const braced = (e) => e.knockT > 0 || ((e.stunImm > 0 || e.holdImm > 0) && e.stunT <= 0);
 function drawBrace(ctx, r) { const R = r + 5; ctx.drawImage(braceOverlay(r), -R, r * 0.55 - R, R * 2, R * 2); }
 
 // The renderer's base transform (its scale and screen-shake offset). drawEnemy sets the whole
